@@ -40,11 +40,7 @@
               :class="[
                 'flex-1 h-6 sm:h-8 rounded-sm transition-all',
                 result ? 'cursor-pointer' : '',
-                result ? (
-                  result.success 
-                    ? (selectedResultIndex === index ? 'bg-green-700' : 'bg-green-500 hover:bg-green-700')
-                    : (selectedResultIndex === index ? 'bg-red-700' : 'bg-red-500 hover:bg-red-700')
-                ) : 'bg-gray-200 dark:bg-gray-700'
+                result ? resultBarClass(result, selectedResultIndex === index) : 'bg-gray-200 dark:bg-gray-700'
               ]"
               @mouseenter="result && handleMouseEnter(result, $event)"
               @mouseleave="result && handleMouseLeave(result, $event)"
@@ -164,6 +160,18 @@ const newestResultTime = computed(() => {
 
 const navigateToDetails = () => {
   router.push(`/endpoints/${props.endpoint.key}`)
+}
+
+// Bar color: if the check measured packet loss (client.count > 1), color by loss rate:
+// 0% default, (0,10]% yellow, (10,30]% red, >30% dark red
+const resultBarClass = (result, selected) => {
+  const loss = Number(result.packetLoss || 0)
+  if (loss > 30) return selected ? 'bg-red-900' : 'bg-red-800 hover:bg-red-900'
+  if (loss > 10) return selected ? 'bg-red-700' : 'bg-red-500 hover:bg-red-700'
+  if (loss > 0) return selected ? 'bg-yellow-600' : 'bg-yellow-400 hover:bg-yellow-600'
+  return result.success
+    ? (selected ? 'bg-green-700' : 'bg-green-500 hover:bg-green-700')
+    : (selected ? 'bg-red-700' : 'bg-red-500 hover:bg-red-700')
 }
 
 const handleMouseEnter = (result, event) => {

@@ -1,0 +1,39 @@
+name: windows
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build gatus.exe and gatus-bg.exe
+        env:
+          CGO_ENABLED: "0"
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          mkdir -p dist/gatus/config
+          go build -trimpath -ldflags "-s -w" -o dist/gatus/gatus.exe .
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/gatus/gatus-bg.exe .
+          cp .github/windows/config.yaml dist/gatus/config/config.yaml
+          cd dist/gatus && zip -r ../gatus-windows-amd64.zip .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gatus-windows-amd64
+          path: dist/gatus/
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release upload "${GITHUB_REF_NAME}" dist/gatus-windows-amd64.zip --clobber

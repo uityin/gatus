@@ -477,16 +477,28 @@ func (e *Endpoint) call(result *Result) {
 		result.Duration = time.Since(startTime)
 		result.CertificateExpiration = time.Until(certificate.NotAfter)
 	} else if endpointType == TypeTCP {
-		result.Connected, result.Body = client.CanCreateNetworkConnection("tcp", strings.TrimPrefix(e.URL, "tcp://"), e.getParsedBody(), e.ClientConfig)
-		result.Duration = time.Since(startTime)
+		if e.ClientConfig.GetCount() > 1 {
+			result.applyProbeStats(client.CanCreateNetworkConnectionMulti("tcp", strings.TrimPrefix(e.URL, "tcp://"), e.getParsedBody(), e.ClientConfig))
+		} else {
+			result.Connected, result.Body = client.CanCreateNetworkConnection("tcp", strings.TrimPrefix(e.URL, "tcp://"), e.getParsedBody(), e.ClientConfig)
+			result.Duration = time.Since(startTime)
+		}
 	} else if endpointType == TypeUDP {
-		result.Connected, result.Body = client.CanCreateNetworkConnection("udp", strings.TrimPrefix(e.URL, "udp://"), e.getParsedBody(), e.ClientConfig)
-		result.Duration = time.Since(startTime)
+		if e.ClientConfig.GetCount() > 1 {
+			result.applyProbeStats(client.CanCreateNetworkConnectionMulti("udp", strings.TrimPrefix(e.URL, "udp://"), e.getParsedBody(), e.ClientConfig))
+		} else {
+			result.Connected, result.Body = client.CanCreateNetworkConnection("udp", strings.TrimPrefix(e.URL, "udp://"), e.getParsedBody(), e.ClientConfig)
+			result.Duration = time.Since(startTime)
+		}
 	} else if endpointType == TypeSCTP {
 		result.Connected = client.CanCreateSCTPConnection(strings.TrimPrefix(e.URL, "sctp://"), e.ClientConfig)
 		result.Duration = time.Since(startTime)
 	} else if endpointType == TypeICMP {
-		result.Connected, result.Duration = client.Ping(strings.TrimPrefix(e.URL, "icmp://"), e.ClientConfig)
+		if e.ClientConfig.GetCount() > 1 {
+			result.applyProbeStats(client.PingMulti(strings.TrimPrefix(e.URL, "icmp://"), e.ClientConfig))
+		} else {
+			result.Connected, result.Duration = client.Ping(strings.TrimPrefix(e.URL, "icmp://"), e.ClientConfig)
+		}
 	} else if endpointType == TypeWS {
 		wsHeaders := map[string]string{}
 		if e.Headers != nil {

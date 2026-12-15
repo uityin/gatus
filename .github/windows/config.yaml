@@ -1,0 +1,20 @@
+endpoints:
+  - name: server-v4
+    group: tcping
+    url: "tcp://1.2.3.4:22"
+    interval: 15m
+    client:
+      count: 10        # 每次检查发 10 次
+      timeout: 3s      # 每次探测的超时
+    conditions:
+      - "[CONNECTED] == true"
+      - "[PACKET_LOSS] <= 30"
+
+  - name: server-ping
+    group: ping
+    url: "icmp://1.2.3.4"
+    interval: 15m
+    client:
+      count: 10
+    conditions:
+      - "[CONNECTED] == true"

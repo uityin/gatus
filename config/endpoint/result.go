@@ -3,6 +3,8 @@ package endpoint
 import (
 	"slices"
 	"time"
+
+	"github.com/TwiN/gatus/v5/client"
 )
 
 // Result of the evaluation of an Endpoint
@@ -32,6 +34,14 @@ type Result struct {
 
 	// ConditionResults are the results of each of the Endpoint's Condition
 	ConditionResults []*ConditionResult `json:"conditionResults,omitempty"`
+
+	// PacketLoss is the percentage (0-100) of probes that failed when client.count > 1 (TCP/UDP/ICMP only)
+	// nil when the endpoint was not probed multiple times
+	PacketLoss *float64 `json:"packetLoss,omitempty"`
+
+	// MinDuration and MaxDuration are the fastest and slowest successful probes when client.count > 1
+	MinDuration time.Duration `json:"minDuration,omitempty"`
+	MaxDuration time.Duration `json:"maxDuration,omitempty"`
 
 	// Success whether the result signifies a success or not
 	Success bool `json:"success"`
@@ -70,4 +80,22 @@ func (r *Result) AddError(error string) {
 	if !slices.Contains(r.Errors, error) {
 		r.Errors = append(r.Errors, error+"")
 	}
+}
+
+// GetPacketLoss returns the packet loss percentage, or 0 if it was not measured
+func (r *Result) GetPacketLoss() float64 {
+	if r.PacketLoss == nil {
+		return 0
+	}
+	return *r.PacketLoss
+}
+
+func (r *Result) applyProbeStats(stats client.ProbeStats) {
+	r.Connected = stats.Connected
+	r.Body = stats.Body
+	r.Duration = stats.Avg
+	r.MinDuration = stats.Min
+	r.MaxDuration = stats.Max
+	loss := stats.PacketLoss
+	r.PacketLoss = &loss
 }

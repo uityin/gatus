@@ -371,6 +371,78 @@ func ExecuteSSHCommand(sshClient *ssh.Client, body string, config *Config) (bool
 // Ping checks if an address can be pinged and returns the round-trip time if the address can be pinged
 //
 // Note that this function takes at least 100ms, even if the address is 127.0.0.1
+// GetCount returns the number of probes to send per check (minimum 1)
+func (c *Config) GetCount() int {
+	if c == nil || c.Count < 1 {
+		return 1
+	}
+	return c.Count
+}
+
+// ProbeStats holds the outcome of a check made of several probes
+type ProbeStats struct {
+	Connected  bool
+	Body       []byte
+	Avg        time.Duration
+	Min        time.Duration
+	Max        time.Duration
+	PacketLoss float64
+}
+
+// CanCreateNetworkConnectionMulti probes the address config.Count times. Connected is true if at least one probe
+// succeeded; Avg/Min/Max are computed over successful probes and PacketLoss is the failure percentage (0-100).
+func CanCreateNetworkConnectionMulti(netType string, address string, body string, config *Config) ProbeStats {
+	count := config.GetCount()
+	stats := ProbeStats{}
+	var successes int
+	var total time.Duration
+	for i := 0; i < count; i++ {
+		start := time.Now()
+		ok, b := CanCreateNetworkConnection(netType, address, body, config)
+		elapsed := time.Since(start)
+		if ok {
+			if successes == 0 || elapsed < stats.Min {
+				stats.Min = elapsed
+			}
+			if elapsed > stats.Max {
+				stats.Max = elapsed
+			}
+			successes++
+			total += elapsed
+			stats.Body = b
+		}
+		if i < count-1 {
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
+	stats.PacketLoss = float64(count-successes) * 100 / float64(count)
+	if successes > 0 {
+		stats.Connected = true
+		stats.Avg = total / time.Duration(successes)
+	}
+	return stats
+}
+
+// PingMulti sends config.Count ICMP echo requests
+func PingMulti(address string, config *Config) ProbeStats {
+	count := config.GetCount()
+	pinger := ping.New(address)
+	pinger.Count = count
+	pinger.Interval = 200 * time.Millisecond
+	// Each probe gets up to config.Timeout to answer
+	pinger.Timeout = config.Timeout + time.Duration(count)*pinger.Interval
+	pinger.SetPrivileged(ShouldRunPingerAsPrivileged())
+	pinger.SetNetwork(config.Network)
+	if err := pinger.Run(); err != nil {
+		return ProbeStats{PacketLoss: 100}
+	}
+	st := pinger.Statistics()
+	if st == nil || st.PacketsRecv == 0 || st.PacketLoss >= 100 {
+		return ProbeStats{PacketLoss: 100, Avg: pinger.Timeout}
+	}
+	return ProbeStats{Connected: true, Avg: st.AvgRtt, Min: st.MinRtt, Max: st.MaxRtt, PacketLoss: st.PacketLoss}
+}
+
 func Ping(address string, config *Config) (bool, time.Duration) {
 	pinger := ping.New(address)
 	pinger.Count = 1

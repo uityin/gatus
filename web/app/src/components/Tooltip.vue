@@ -60,8 +60,14 @@
           {{ isSuiteResult ? 'Total Duration' : 'Response Time' }}
         </div>
         <div class="font-mono text-xs">
-          {{ Math.trunc(result.duration / 1000000) }}ms
+          {{ Math.trunc(result.duration / 1000000) }}ms<template v-if="!isSuiteResult && result.maxDuration">&nbsp; {{ Math.trunc((result.minDuration || 0) / 1000000) }}min {{ Math.trunc(result.maxDuration / 1000000) }}max</template>
         </div>
+      </div>
+
+      <!-- Packet Loss -->
+      <div v-if="!isSuiteResult && result.packetLoss !== undefined && result.packetLoss !== null">
+        <div class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Packet Loss</div>
+        <div class="font-mono text-xs">{{ Math.round(result.packetLoss * 10) / 10 }}%</div>
       </div>
       
       <!-- Conditions (for endpoint results) -->

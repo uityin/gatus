@@ -2,6 +2,7 @@ package endpoint
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -40,6 +41,11 @@ const (
 	//
 	// Values that could replace the placeholder: true, false
 	ConnectedPlaceholder = "[CONNECTED]"
+
+	// PacketLossPlaceholder is a placeholder for the percentage of failed probes (0-100) when client.count > 1.
+	//
+	// Values that could replace the placeholder: 0, 20, 100, ...
+	PacketLossPlaceholder = "[PACKET_LOSS]"
 
 	// CertificateExpirationPlaceholder is a placeholder for the duration before certificate expiration, in milliseconds.
 	//
@@ -147,6 +153,8 @@ func ResolvePlaceholder(placeholder string, result *Result, ctx *gontext.Gontext
 		return formatWithFunction(strconv.FormatInt(result.Duration.Milliseconds(), 10), fn), nil
 	case DNSRCodePlaceholder:
 		return formatWithFunction(result.DNSRCode, fn), nil
+	case PacketLossPlaceholder:
+		return formatWithFunction(strconv.FormatInt(int64(math.Round(result.GetPacketLoss())), 10), fn), nil
 	case ConnectedPlaceholder:
 		return formatWithFunction(strconv.FormatBool(result.Connected), fn), nil
 	case CertificateExpirationPlaceholder:

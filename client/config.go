@@ -75,6 +75,10 @@ type Config struct {
 	// Network (ip, ip4 or ip6) for the ICMP client
 	Network string `yaml:"network"`
 
+	// Count is the number of probes sent per check for TCP, UDP and ICMP endpoints (default 1).
+	// The packet loss percentage is exposed through the [PACKET_LOSS] placeholder.
+	Count int `yaml:"count,omitempty"`
+
 	// TLS configuration (optional)
 	TLS *TLSConfig `yaml:"tls,omitempty"`
 
