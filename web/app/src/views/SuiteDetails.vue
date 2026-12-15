@@ -1,6 +1,6 @@
 <template>
   <div class="suite-details-container bg-background min-h-screen">
-    <div class="container mx-auto px-4 py-8 max-w-7xl">
+    <div class="container mx-auto px-4 py-8 max-w-[88rem]">
       <!-- Back button and header -->
       <div class="mb-6">
         <Button variant="ghost" size="sm" @click="goBack" class="mb-4">

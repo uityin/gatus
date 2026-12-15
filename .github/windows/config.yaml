@@ -4,6 +4,9 @@ storage:
 
 skip-invalid-config-update: true   # 配置写错时继续用旧配置，不退出
 
+ui:
+  # timezone: Asia/Shanghai   # 页面显示时区，不设置则用浏览器时区
+
 endpoints:
   - name: server-v4
     group: tcping

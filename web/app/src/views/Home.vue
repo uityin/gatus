@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard-container bg-background">
-    <div class="container mx-auto px-4 py-8 max-w-7xl">
+    <div class="container mx-auto px-4 py-8 max-w-[88rem]">
       <div class="mb-6">
         <div class="flex items-center justify-between mb-6">
           <div>
@@ -77,7 +77,7 @@
               <!-- Suites Section -->
               <div v-if="items.suites.length > 0" class="mb-4">
                 <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Suites</h3>
-                <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
                   <SuiteCard
                     v-for="suite in items.suites"
                     :key="suite.key"
@@ -91,7 +91,7 @@
               <!-- Endpoints Section -->
               <div v-if="items.endpoints.length > 0">
                 <h3 v-if="items.suites.length > 0" class="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Endpoints</h3>
-                <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
                   <EndpointCard
                     v-for="endpoint in items.endpoints"
                     :key="endpoint.key"
@@ -111,7 +111,7 @@
           <!-- Suites Section -->
           <div v-if="filteredSuites.length > 0" class="mb-6">
             <h2 class="text-lg font-semibold text-foreground mb-3">Suites</h2>
-            <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
               <SuiteCard
                 v-for="suite in paginatedSuites"
                 :key="suite.key"
@@ -125,7 +125,7 @@
           <!-- Endpoints Section -->
           <div v-if="filteredEndpoints.length > 0">
             <h2 v-if="filteredSuites.length > 0" class="text-lg font-semibold text-foreground mb-3">Endpoints</h2>
-            <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-3 grid-cols-1 lg:grid-cols-2">
               <EndpointCard
                 v-for="endpoint in paginatedEndpoints"
                 :key="endpoint.key"
@@ -223,7 +223,7 @@ const showAverageResponseTime = ref(localStorage.getItem('gatus:show-average-res
 const groupByGroup = ref(false)
 const sortBy = ref(localStorage.getItem('gatus:sort-by') || 'name')
 const uncollapsedGroups = ref(new Set())
-const resultPageSize = 50
+const resultPageSize = 96
 
 const filteredEndpoints = computed(() => {
   let filtered = [...endpointStatuses.value]

@@ -9,7 +9,7 @@
     <div v-else-if="!config || !config.oidc || config.authenticated" class="relative">
       <!-- Header -->
       <header class="border-b bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div class="container mx-auto px-4 py-4 max-w-7xl">
+        <div class="container mx-auto px-4 py-4 max-w-[88rem]">
           <div class="flex items-center justify-between">
             <!-- Logo and Title -->
             <div class="flex items-center gap-4">
@@ -97,7 +97,7 @@
 
       <!-- Footer -->
       <footer class="border-t mt-auto">
-        <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <div class="container mx-auto px-4 py-6 max-w-[88rem]">
           <div class="flex flex-col items-center gap-4">
             <div class="text-sm text-muted-foreground text-center">
               Powered by <a href="https://gatus.io" target="_blank" class="font-medium text-emerald-800 hover:text-emerald-600">Gatus</a>

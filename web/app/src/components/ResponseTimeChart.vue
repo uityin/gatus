@@ -17,6 +17,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import annotationPlugin from 'chartjs-plugin-annotation'
 import 'chartjs-adapter-date-fns'
 import { generatePrettyTimeDifference } from '@/utils/time'
+import { toZoned, formatZoned } from '@/utils/timezone'
 import Loading from './Loading.vue'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler, TimeScale, annotationPlugin)
@@ -114,7 +115,7 @@ const chartData = computed(() => {
       datasets: []
     }
   }
-  const labels = timestamps.value.map(ts => new Date(ts))
+  const labels = timestamps.value.map(ts => toZoned(ts))
   return {
     labels,
     datasets: [{
@@ -163,7 +164,7 @@ const chartOptions = computed(() => {
           title: (tooltipItems) => {
             if (tooltipItems.length > 0) {
               const date = new Date(tooltipItems[0].parsed.x)
-              return date.toLocaleString()
+              return formatZoned(date)
             }
             return ''
           },
@@ -194,8 +195,8 @@ const chartOptions = computed(() => {
 
           acc[`event-${index}`] = {
             type: 'line',
-            xMin: new Date(event.timestamp),
-            xMax: new Date(event.timestamp),
+            xMin: toZoned(event.timestamp),
+            xMax: toZoned(event.timestamp),
             borderColor: getEventColor(),
             borderWidth: 1,
             borderDash: [5, 5],

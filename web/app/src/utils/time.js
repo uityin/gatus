@@ -1,3 +1,4 @@
+import { toZoned } from './timezone'
 /**
  * Generates a human-readable relative time string (e.g., "2 hours ago")
  * @param {string|Date} timestamp - The timestamp to convert
@@ -61,7 +62,7 @@ export const generatePrettyTimeDifference = (start, end) => {
  * @returns {string} Formatted timestamp
  */
 export const prettifyTimestamp = (timestamp) => {
-  let date = new Date(timestamp);
+  let date = toZoned(timestamp);
   let YYYY = date.getFullYear();
   let MM = ((date.getMonth() + 1) < 10 ? "0" : "") + "" + (date.getMonth() + 1);
   let DD = ((date.getDate()) < 10 ? "0" : "") + "" + (date.getDate());

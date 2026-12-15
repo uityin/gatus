@@ -33,7 +33,7 @@
             <div class="flex-1"></div>
             <p class="text-xs text-muted-foreground" :title="showAverageResponseTime ? 'Average response time' : 'Minimum and maximum response time'">{{ formattedResponseTime }}</p>
           </div>
-          <div class="flex gap-0.5 h-6 sm:h-8">
+          <div class="flex gap-px h-6 sm:h-8">
             <div
               v-for="(result, index) in displayResults"
               :key="index"
@@ -77,7 +77,7 @@ const props = defineProps({
   },
   maxResults: {
     type: Number,
-    default: 50
+    default: 96
   },
   showAverageResponseTime: {
     type: Boolean,
@@ -135,19 +135,30 @@ const formattedResponseTime = computed(() => {
   }
   
   if (count === 0) return 'N/A'
-  
+
+  // Average packet loss over the results that measured it (client.count > 1)
+  let lossTotal = 0
+  let lossCount = 0
+  for (const result of props.endpoint.results) {
+    if (result.packetLoss !== undefined && result.packetLoss !== null) {
+      lossTotal += Number(result.packetLoss)
+      lossCount++
+    }
+  }
+  const lossSuffix = lossCount > 0 ? ` / ${Math.round(lossTotal / lossCount)}%` : ''
+
   if (props.showAverageResponseTime) {
     const avgMs = Math.round(total / count)
-    return `~${avgMs}ms`
+    return `~${avgMs}ms${lossSuffix}`
   } else {
     // Show min-max range
     const minMs = Math.trunc(min)
     const maxMs = Math.trunc(max)
     // If min and max are the same, show single value
     if (minMs === maxMs) {
-      return `${minMs}ms`
+      return `${minMs}ms${lossSuffix}`
     }
-    return `${minMs}-${maxMs}ms`
+    return `${minMs}-${maxMs}ms${lossSuffix}`
   }
 })
 
