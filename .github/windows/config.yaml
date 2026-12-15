@@ -1,3 +1,9 @@
+storage:
+  type: sqlite
+  path: gatus.db             # 历史数据持久化，重启/重载不丢
+
+skip-invalid-config-update: true   # 配置写错时继续用旧配置，不退出
+
 endpoints:
   - name: server-v4
     group: tcping

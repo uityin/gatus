@@ -33,19 +33,23 @@
             <div class="flex-1"></div>
             <p class="text-xs text-muted-foreground" :title="showAverageResponseTime ? 'Average response time' : 'Minimum and maximum response time'">{{ formattedResponseTime }}</p>
           </div>
-          <div class="flex gap-0.5">
+          <div class="flex gap-0.5 h-6 sm:h-8">
             <div
               v-for="(result, index) in displayResults"
               :key="index"
-              :class="[
-                'flex-1 h-6 sm:h-8 rounded-sm transition-all',
-                result ? 'cursor-pointer' : '',
-                result ? resultBarClass(result, selectedResultIndex === index) : 'bg-gray-200 dark:bg-gray-700'
-              ]"
+              :class="['group flex-1 h-full flex items-end', result ? 'cursor-pointer' : '']"
               @mouseenter="result && handleMouseEnter(result, $event)"
               @mouseleave="result && handleMouseLeave(result, $event)"
               @click.stop="result && handleClick(result, $event, index)"
-            />
+            >
+              <div
+                :class="[
+                  'w-full rounded-sm transition-all',
+                  result ? resultBarClass(result, selectedResultIndex === index) : 'bg-gray-200 dark:bg-gray-700'
+                ]"
+                :style="{ height: result ? resultBarHeight(result) : '100%' }"
+              />
+            </div>
           </div>
           <div class="flex items-center justify-between text-xs text-muted-foreground mt-1">
             <span>{{ oldestResultTime }}</span>
@@ -166,12 +170,22 @@ const navigateToDetails = () => {
 // 0% default, (0,10]% yellow, (10,30]% red, >30% dark red
 const resultBarClass = (result, selected) => {
   const loss = Number(result.packetLoss || 0)
-  if (loss > 30) return selected ? 'bg-red-900' : 'bg-red-800 hover:bg-red-900'
-  if (loss > 10) return selected ? 'bg-red-700' : 'bg-red-500 hover:bg-red-700'
-  if (loss > 0) return selected ? 'bg-yellow-600' : 'bg-yellow-400 hover:bg-yellow-600'
+  if (loss > 30) return selected ? 'bg-red-900' : 'bg-red-800 group-hover:bg-red-900'
+  if (loss > 10) return selected ? 'bg-red-700' : 'bg-red-500 group-hover:bg-red-700'
+  if (loss > 0) return selected ? 'bg-yellow-600' : 'bg-yellow-400 group-hover:bg-yellow-600'
   return result.success
-    ? (selected ? 'bg-green-700' : 'bg-green-500 hover:bg-green-700')
-    : (selected ? 'bg-red-700' : 'bg-red-500 hover:bg-red-700')
+    ? (selected ? 'bg-green-700' : 'bg-green-500 group-hover:bg-green-700')
+    : (selected ? 'bg-red-700' : 'bg-red-500 group-hover:bg-red-700')
+}
+
+// Bar height: response time / 300ms of the full height (>= 300ms is full height).
+// Failed checks are always full height; a 10% floor keeps fast checks visible.
+const BAR_FULL_SCALE_MS = 300
+const resultBarHeight = (result) => {
+  if (!result.success) return '100%'
+  const ms = Number(result.duration || 0) / 1000000
+  const ratio = Math.min(Math.max(ms / BAR_FULL_SCALE_MS, 0.1), 1)
+  return `${(ratio * 100).toFixed(1)}%`
 }
 
 const handleMouseEnter = (result, event) => {
