@@ -33,3 +33,4 @@ func TestEndpoint_HTTPMultiReusesOneConnection(t *testing.T) {
 		t.Fatal("bad")
 	}
 }
+

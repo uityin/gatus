@@ -2,6 +2,7 @@ package endpoint
 
 import (
 	"bytes"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
 	"errors"
@@ -593,6 +594,21 @@ func (e *Endpoint) callHTTPMulti(result *Result) {
 		transport.MaxConnsPerHost = 1
 		transport.MaxIdleConnsPerHost = 1
 		transport.DisableKeepAlives = false
+		// When a Host header is set (e.g. probing a CDN by IP), also send it as TLS SNI;
+		// Cloudflare and most CDNs refuse a TLS handshake without SNI.
+		for k, v := range e.Headers {
+			if strings.EqualFold(k, HostHeader) && v != "" {
+				if transport.TLSClientConfig != nil {
+					transport.TLSClientConfig = transport.TLSClientConfig.Clone()
+				} else {
+					transport.TLSClientConfig = &tls.Config{}
+				}
+				if host, _, err := net.SplitHostPort(v); err == nil {
+					v = host
+				}
+				transport.TLSClientConfig.ServerName = v
+			}
+		}
 		defer transport.CloseIdleConnections()
 		httpClient = &http.Client{Timeout: base.Timeout, Transport: transport, CheckRedirect: base.CheckRedirect}
 	}
