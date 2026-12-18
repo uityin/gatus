@@ -35,7 +35,7 @@ type Result struct {
 	// ConditionResults are the results of each of the Endpoint's Condition
 	ConditionResults []*ConditionResult `json:"conditionResults,omitempty"`
 
-	// PacketLoss is the percentage (0-100) of probes that failed when client.count > 1 (TCP/UDP/ICMP only)
+	// PacketLoss is the percentage (0-100) of probes that failed when client.count > 1 (TCP/UDP/ICMP, and failed requests for HTTP)
 	// nil when the endpoint was not probed multiple times
 	PacketLoss *float64 `json:"packetLoss,omitempty"`
 

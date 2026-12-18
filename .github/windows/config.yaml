@@ -19,6 +19,20 @@ endpoints:
       - "[CONNECTED] == true"
       - "[PACKET_LOSS] <= 30"
 
+  # 443 端口推荐用 https：只建 1 条连接（握手不计时），再在这条连接上发 count 次请求逐次计时，不易触发风控
+  - name: server-https
+    group: https
+    url: "https://1.2.3.4/"
+    method: HEAD
+    interval: 15m
+    client:
+      count: 10
+      timeout: 3s
+      insecure: true   # 用 IP 访问时证书域名对不上，跳过校验；用域名可去掉
+    conditions:
+      - "[CONNECTED] == true"
+      - "[PACKET_LOSS] <= 30"
+
   - name: server-ping
     group: ping
     url: "icmp://1.2.3.4"

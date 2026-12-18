@@ -555,6 +555,8 @@ func (e *Endpoint) call(result *Result) {
 		if e.needsToReadBody() {
 			result.Body = []byte(fmt.Sprintf("{\"status\":\"%s\"}", status))
 		}
+	} else if e.ClientConfig.GetCount() > 1 {
+		e.callHTTPMulti(result)
 	} else {
 		response, err = client.GetHTTPClient(e.ClientConfig).Do(request)
 		result.Duration = time.Since(startTime)
@@ -577,6 +579,80 @@ func (e *Endpoint) call(result *Result) {
 			}
 		}
 	}
+}
+
+// callHTTPMulti opens ONE connection (TCP + TLS handshake done by an untimed warm-up request), then sends
+// client.count requests over that same keep-alive connection, 200ms apart, timing each one.
+// Duration is the average of the successful requests, PacketLoss the percentage of failed requests.
+func (e *Endpoint) callHTTPMulti(result *Result) {
+	count := e.ClientConfig.GetCount()
+	base := client.GetHTTPClient(e.ClientConfig)
+	httpClient := base
+	if t, ok := base.Transport.(*http.Transport); ok {
+		transport := t.Clone()
+		transport.MaxConnsPerHost = 1
+		transport.MaxIdleConnsPerHost = 1
+		transport.DisableKeepAlives = false
+		defer transport.CloseIdleConnections()
+		httpClient = &http.Client{Timeout: base.Timeout, Transport: transport, CheckRedirect: base.CheckRedirect}
+	}
+	do := func(readBody bool) (*http.Response, []byte, error) {
+		response, err := httpClient.Do(e.buildHTTPRequest())
+		if err != nil {
+			return nil, nil, err
+		}
+		defer response.Body.Close()
+		var body []byte
+		if readBody {
+			body, err = io.ReadAll(response.Body)
+		} else {
+			_, err = io.Copy(io.Discard, response.Body) // drain so the connection can be reused
+		}
+		return response, body, err
+	}
+	// Warm-up: establishes the TCP connection and TLS session, not counted in latency
+	if response, _, err := do(false); err == nil && response.TLS != nil && len(response.TLS.PeerCertificates) > 0 {
+		result.CertificateExpiration = time.Until(response.TLS.PeerCertificates[0].NotAfter)
+	}
+	var successes int
+	var total time.Duration
+	var lastErr error
+	readBody := e.needsToReadBody()
+	for i := 0; i < count; i++ {
+		time.Sleep(200 * time.Millisecond)
+		start := time.Now()
+		response, body, err := do(readBody)
+		elapsed := time.Since(start)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if successes == 0 || elapsed < result.MinDuration {
+			result.MinDuration = elapsed
+		}
+		if elapsed > result.MaxDuration {
+			result.MaxDuration = elapsed
+		}
+		successes++
+		total += elapsed
+		result.HTTPStatus = response.StatusCode
+		if response.TLS != nil && len(response.TLS.PeerCertificates) > 0 {
+			result.CertificateExpiration = time.Until(response.TLS.PeerCertificates[0].NotAfter)
+		}
+		if readBody {
+			result.Body = body
+		}
+	}
+	loss := float64(count-successes) * 100 / float64(count)
+	result.PacketLoss = &loss
+	if successes == 0 {
+		if lastErr != nil {
+			result.AddError(lastErr.Error())
+		}
+		return
+	}
+	result.Connected = result.HTTPStatus > 0
+	result.Duration = total / time.Duration(successes)
 }
 
 func (e *Endpoint) buildHTTPRequest() *http.Request {
